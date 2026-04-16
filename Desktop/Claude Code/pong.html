@@ -16,6 +16,7 @@
       font-family: 'Courier New', monospace;
       color: #fff;
       overflow: hidden;
+      user-select: none;
     }
 
     h1 {
@@ -23,7 +24,7 @@
       letter-spacing: 0.5rem;
       color: #fff;
       text-shadow: 0 0 12px rgba(255,255,255,0.6);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     #scoreboard {
@@ -31,49 +32,156 @@
       gap: 80px;
       font-size: 3rem;
       font-weight: bold;
-      margin-bottom: 16px;
+      margin-bottom: 10px;
       text-shadow: 0 0 20px rgba(255,255,255,0.5);
     }
-
     #scoreboard span { min-width: 60px; text-align: center; }
 
+    /* Speed bar */
+    #speedbar-wrap {
+      width: 800px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #speedbar-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.12rem;
+      color: rgba(255,255,255,0.35);
+      width: 90px;
+    }
+    #speedbar-bg {
+      flex: 1;
+      height: 5px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    #speedbar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 3px;
+      transition: background 0.5s;
+      background: #3af;
+    }
+    #speedbar-val {
+      font-size: 0.65rem;
+      color: rgba(255,255,255,0.35);
+      width: 50px;
+      text-align: right;
+    }
+
     canvas {
-      border: 2px solid rgba(255,255,255,0.15);
+      border: 2px solid rgba(255,255,255,0.1);
       border-radius: 8px;
-      box-shadow: 0 0 40px rgba(80, 180, 255, 0.15), inset 0 0 60px rgba(0,0,0,0.5);
+      box-shadow: 0 0 40px rgba(80, 180, 255, 0.12), inset 0 0 60px rgba(0,0,0,0.5);
       background: #08080e;
     }
 
     #info {
-      margin-top: 14px;
-      font-size: 0.75rem;
-      color: rgba(255,255,255,0.35);
-      letter-spacing: 0.15rem;
+      margin-top: 10px;
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.3);
+      letter-spacing: 0.12rem;
     }
 
-    #message {
-      position: absolute;
-      font-size: 1.4rem;
-      color: #fff;
-      text-shadow: 0 0 20px rgba(255,255,255,0.8);
+    /* Overlay screens */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8,8,14,0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      z-index: 10;
+    }
+    #overlay h2 {
+      font-size: 1.8rem;
+      letter-spacing: 0.4rem;
+      text-shadow: 0 0 16px rgba(255,255,255,0.6);
+    }
+    #overlay p {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.4);
+      letter-spacing: 0.15rem;
+    }
+    .diff-btns {
+      display: flex;
+      gap: 20px;
+    }
+    .diff-btn {
+      padding: 14px 34px;
+      border: 2px solid;
+      border-radius: 6px;
+      background: transparent;
+      font-family: 'Courier New', monospace;
+      font-size: 1rem;
       letter-spacing: 0.2rem;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .diff-btn:hover { transform: scale(1.07); }
+    .diff-btn.easy   { color: #4dfa80; border-color: #4dfa80; }
+    .diff-btn.easy:hover   { background: rgba(77,250,128,0.12); box-shadow: 0 0 20px rgba(77,250,128,0.4); }
+    .diff-btn.medium { color: #ffc04d; border-color: #ffc04d; }
+    .diff-btn.medium:hover { background: rgba(255,192,77,0.12); box-shadow: 0 0 20px rgba(255,192,77,0.4); }
+    .diff-btn.hard   { color: #ff4d6a; border-color: #ff4d6a; }
+    .diff-btn.hard:hover   { background: rgba(255,77,106,0.12); box-shadow: 0 0 20px rgba(255,77,106,0.4); }
+
+    #diff-display {
+      font-size: 0.7rem;
+      letter-spacing: 0.15rem;
+    }
+    #diff-display.easy   { color: #4dfa80; text-shadow: 0 0 8px #4dfa80; }
+    #diff-display.medium { color: #ffc04d; text-shadow: 0 0 8px #ffc04d; }
+    #diff-display.hard   { color: #ff4d6a; text-shadow: 0 0 8px #ff4d6a; }
+
+    #win-msg {
+      position: absolute;
+      font-size: 1.5rem;
+      font-family: 'Courier New', monospace;
+      color: #fff;
+      text-shadow: 0 0 24px rgba(255,255,255,0.8);
+      letter-spacing: 0.25rem;
       pointer-events: none;
-      transition: opacity 0.4s;
+      text-align: center;
     }
   </style>
 </head>
 <body>
 
+<!-- Difficulty overlay -->
+<div id="overlay">
+  <h2>PONG</h2>
+  <p>WÄHLE DEN SCHWIERIGKEITSGRAD</p>
+  <div class="diff-btns">
+    <button class="diff-btn easy"   onclick="startWithDiff('easy')">LEICHT</button>
+    <button class="diff-btn medium" onclick="startWithDiff('medium')">MITTEL</button>
+    <button class="diff-btn hard"   onclick="startWithDiff('hard')">SCHWER</button>
+  </div>
+</div>
+
 <h1>PONG</h1>
+
 <div id="scoreboard">
   <span id="s1">0</span>
-  <span style="color:rgba(255,255,255,0.2)">:</span>
+  <span style="color:rgba(255,255,255,0.15)">:</span>
   <span id="s2">0</span>
 </div>
 
-<div id="message"></div>
+<div id="speedbar-wrap">
+  <span id="speedbar-label">BALL-SPEED</span>
+  <div id="speedbar-bg"><div id="speedbar-fill"></div></div>
+  <span id="speedbar-val">–</span>
+</div>
+
+<div id="win-msg"></div>
 <canvas id="c"></canvas>
-<div id="info">W / S &nbsp;·&nbsp; PFEIL-HOCH / PFEIL-RUNTER &nbsp;·&nbsp; LEERTASTE zum Starten</div>
+<div id="info">W / S &nbsp;·&nbsp; KI-GEGNER &nbsp;·&nbsp; LEERTASTE für Neustart</div>
+<div style="margin-top:4px;font-size:0.65rem;color:rgba(255,255,255,0.2);letter-spacing:0.12rem;" id="diff-display"></div>
 
 <script>
   const canvas = document.getElementById('c');
@@ -82,75 +190,134 @@
   canvas.width  = W;
   canvas.height = H;
 
-  const PAD_W = 12, PAD_H = 80, PAD_SPEED = 5.5;
+  const PAD_W = 12, PAD_H = 80;
   const BALL_R = 8;
   const WIN_SCORE = 7;
+  const BALL_START_SPEED = 5.5;
+  const BALL_MAX_SPEED   = 32;   // effectively impossible at this value
 
-  let scores = [0, 0];
-  let running = false;
-  let animId  = null;
+  // Speed increases per total point scored
+  const SPEED_INCREMENT = 0.55;
+
+  // Difficulty configs
+  const DIFFICULTIES = {
+    easy: {
+      label: 'LEICHT',
+      aiSpeed: 2.8,          // max AI movement per frame
+      reactionZone: 0.45,    // fraction of W from AI side where AI starts reacting
+      errorAmplitude: 55,    // random target offset (larger = worse aim)
+      errorUpdateRate: 0.018 // how fast error drifts
+    },
+    medium: {
+      label: 'MITTEL',
+      aiSpeed: 4.6,
+      reactionZone: 0.62,
+      errorAmplitude: 22,
+      errorUpdateRate: 0.032
+    },
+    hard: {
+      label: 'SCHWER',
+      aiSpeed: 7.2,
+      reactionZone: 0.88,
+      errorAmplitude: 5,
+      errorUpdateRate: 0.06
+    }
+  };
+
+  let difficulty = 'medium';
+  let scores     = [0, 0];
+  let totalPoints = 0;
+  let running    = false;
+  let animId     = null;
+  let aiError    = 0;   // current aim error of AI
 
   const keys = {};
   document.addEventListener('keydown', e => {
     keys[e.key] = true;
     if (e.key === ' ') {
       e.preventDefault();
-      if (!running) startGame();
+      if (!running) showDifficultyScreen();
     }
   });
   document.addEventListener('keyup', e => { keys[e.key] = false; });
 
-  const p1   = { x: 24,          y: H/2 - PAD_H/2, w: PAD_W, h: PAD_H };
-  const p2   = { x: W-24-PAD_W,  y: H/2 - PAD_H/2, w: PAD_W, h: PAD_H };
+  const p1   = { x: 24,            y: H/2 - PAD_H/2, w: PAD_W, h: PAD_H };
+  const p2   = { x: W-24-PAD_W,    y: H/2 - PAD_H/2, w: PAD_W, h: PAD_H };
   const ball = { x: W/2, y: H/2, r: BALL_R, vx: 0, vy: 0 };
 
-  function resetBall(dir = 1) {
-    ball.x = W/2; ball.y = H/2;
-    const angle = (Math.random() * 0.6 - 0.3);
-    const speed = 5.5;
-    ball.vx = dir * speed * Math.cos(angle);
-    ball.vy = speed * Math.sin(angle);
+  // ── Ball speed helpers ──────────────────────────────────────────────────────
+  function currentBaseSpeed() {
+    return Math.min(BALL_START_SPEED + totalPoints * SPEED_INCREMENT, BALL_MAX_SPEED);
   }
 
-  function startGame() {
-    scores = [0, 0];
+  function resetBall(dir = 1) {
+    ball.x  = W/2; ball.y = H/2;
+    const angle = (Math.random() * 0.5 - 0.25);
+    const spd   = currentBaseSpeed();
+    ball.vx = dir * spd * Math.cos(angle);
+    ball.vy = spd * Math.sin(angle);
+  }
+
+  // ── Start / UI ──────────────────────────────────────────────────────────────
+  function showDifficultyScreen() {
+    document.getElementById('overlay').style.display = 'flex';
+  }
+
+  function startWithDiff(diff) {
+    difficulty   = diff;
+    totalPoints  = 0;
+    scores       = [0, 0];
+    aiError      = 0;
     document.getElementById('s1').textContent = '0';
     document.getElementById('s2').textContent = '0';
+    document.getElementById('overlay').style.display = 'none';
+    document.getElementById('win-msg').textContent = '';
+
+    const cfg = DIFFICULTIES[diff];
+    const dd  = document.getElementById('diff-display');
+    dd.textContent = cfg.label;
+    dd.className   = diff;
+
     p1.y = p2.y = H/2 - PAD_H/2;
     resetBall(Math.random() < 0.5 ? 1 : -1);
     running = true;
-    showMessage('');
+    updateSpeedBar();
     if (animId) cancelAnimationFrame(animId);
     loop();
   }
 
+  // ── Particles ───────────────────────────────────────────────────────────────
   let particles = [];
-  function spawnParticles(x, y, color) {
-    for (let i = 0; i < 14; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = Math.random() * 3 + 1;
-      particles.push({ x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed,
+  function spawnParticles(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = Math.random() * 3 + 1;
+      particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s,
                         life: 1, r: Math.random()*3+1, color });
     }
   }
   function updateParticles() {
     particles = particles.filter(p => p.life > 0);
     particles.forEach(p => {
-      p.x += p.vx; p.y += p.vy; p.life -= 0.04; p.vx *= 0.95; p.vy *= 0.95;
+      p.x += p.vx; p.y += p.vy;
+      p.life -= 0.04; p.vx *= 0.95; p.vy *= 0.95;
     });
   }
   function drawParticles() {
     particles.forEach(p => {
       ctx.save();
       ctx.globalAlpha = p.life;
-      ctx.fillStyle = p.color;
+      ctx.fillStyle   = p.color;
       ctx.shadowColor = p.color;
-      ctx.shadowBlur = 8;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+      ctx.shadowBlur  = 8;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fill();
       ctx.restore();
     });
   }
 
+  // ── Collision ───────────────────────────────────────────────────────────────
   function collidePad(pad) {
     if (ball.x - ball.r < pad.x + pad.w &&
         ball.x + ball.r > pad.x &&
@@ -160,41 +327,90 @@
       const rel      = (ball.y - center) / (pad.h / 2);
       const maxAngle = Math.PI / 3.5;
       const angle    = rel * maxAngle;
-      const speed    = Math.min(Math.hypot(ball.vx, ball.vy) + 0.25, 14);
+      const spd      = Math.min(Math.hypot(ball.vx, ball.vy) + 0.3, BALL_MAX_SPEED);
       const dir      = ball.vx < 0 ? 1 : -1;
-      ball.vx = dir * speed * Math.cos(angle);
-      ball.vy = speed * Math.sin(angle);
+      ball.vx = dir * spd * Math.cos(angle);
+      ball.vy = spd * Math.sin(angle);
       ball.x  = pad === p1 ? pad.x + pad.w + ball.r : pad.x - ball.r;
       spawnParticles(ball.x, ball.y, dir === 1 ? '#5bf' : '#f85');
     }
   }
 
+  // ── AI ──────────────────────────────────────────────────────────────────────
+  function updateAI() {
+    const cfg = DIFFICULTIES[difficulty];
+
+    // Only react when ball is heading towards AI and within reaction zone
+    const ballMovingToAI = ball.vx > 0;
+    const inZone = ball.x > W * (1 - cfg.reactionZone);
+
+    if (ballMovingToAI && inZone) {
+      // Drift aim error slowly
+      aiError += (Math.random() - 0.5) * cfg.errorAmplitude * cfg.errorUpdateRate * 6;
+      aiError  = Math.max(-cfg.errorAmplitude, Math.min(cfg.errorAmplitude, aiError));
+    } else {
+      // Drift back toward 0 when not tracking
+      aiError *= 0.96;
+    }
+
+    let targetY;
+    if (ballMovingToAI && inZone) {
+      targetY = ball.y + aiError - PAD_H / 2;
+    } else {
+      // Drift back to center when ball moves away
+      targetY = H / 2 - PAD_H / 2;
+    }
+
+    const diff = targetY - p2.y;
+    const move = Math.sign(diff) * Math.min(Math.abs(diff), cfg.aiSpeed);
+    p2.y = Math.max(0, Math.min(H - PAD_H, p2.y + move));
+  }
+
+  // ── Speed bar ───────────────────────────────────────────────────────────────
+  function updateSpeedBar() {
+    const spd  = currentBaseSpeed();
+    const pct  = Math.min((spd - BALL_START_SPEED) / (BALL_MAX_SPEED - BALL_START_SPEED) * 100, 100);
+    const fill = document.getElementById('speedbar-fill');
+    fill.style.width = pct + '%';
+    // Colour: green → yellow → red
+    const r = Math.round(Math.min(pct * 2.55, 255));
+    const g = Math.round(Math.max(255 - pct * 2.55, 0));
+    fill.style.background = `rgb(${r},${g},60)`;
+    document.getElementById('speedbar-val').textContent = spd.toFixed(1);
+  }
+
+  // ── Update ──────────────────────────────────────────────────────────────────
   function update() {
-    if (keys['w'] || keys['W']) p1.y -= PAD_SPEED;
-    if (keys['s'] || keys['S']) p1.y += PAD_SPEED;
+    // Player 1
+    if (keys['w'] || keys['W']) p1.y -= 5.5;
+    if (keys['s'] || keys['S']) p1.y += 5.5;
     p1.y = Math.max(0, Math.min(H - PAD_H, p1.y));
 
-    if (keys['ArrowUp'])   p2.y -= PAD_SPEED;
-    if (keys['ArrowDown']) p2.y += PAD_SPEED;
-    p2.y = Math.max(0, Math.min(H - PAD_H, p2.y));
+    updateAI();
 
-    ball.x += ball.vx; ball.y += ball.vy;
+    ball.x += ball.vx;
+    ball.y += ball.vy;
 
-    if (ball.y - ball.r <= 0)  { ball.y = ball.r;     ball.vy *= -1; spawnParticles(ball.x, ball.y, '#aff'); }
-    if (ball.y + ball.r >= H)  { ball.y = H - ball.r; ball.vy *= -1; spawnParticles(ball.x, ball.y, '#aff'); }
+    // Walls
+    if (ball.y - ball.r <= 0)  { ball.y = ball.r;      ball.vy *= -1; spawnParticles(ball.x, 0, '#aff', 8); }
+    if (ball.y + ball.r >= H)  { ball.y = H - ball.r;  ball.vy *= -1; spawnParticles(ball.x, H, '#aff', 8); }
 
-    collidePad(p1); collidePad(p2);
+    collidePad(p1);
+    collidePad(p2);
 
+    // Scoring
     if (ball.x + ball.r < 0) {
-      scores[1]++;
+      scores[1]++; totalPoints++;
       document.getElementById('s2').textContent = scores[1];
-      checkWin(1) || (resetBall(1), animId = requestAnimationFrame(loop));
+      updateSpeedBar();
+      if (!checkWin(1)) { resetBall(1); }
       return;
     }
     if (ball.x - ball.r > W) {
-      scores[0]++;
+      scores[0]++; totalPoints++;
       document.getElementById('s1').textContent = scores[0];
-      checkWin(0) || (resetBall(-1), animId = requestAnimationFrame(loop));
+      updateSpeedBar();
+      if (!checkWin(0)) { resetBall(-1); }
       return;
     }
   }
@@ -202,28 +418,59 @@
   function checkWin(player) {
     if (scores[player] >= WIN_SCORE) {
       running = false;
-      showMessage(`SPIELER ${player + 1} GEWINNT!  ·  LEERTASTE`);
+      const msg = player === 0 ? 'DU GEWINNST!' : 'KI GEWINNT!';
+      document.getElementById('win-msg').innerHTML =
+        `${msg}<br><span style="font-size:0.8rem;opacity:0.5;letter-spacing:0.2rem">LEERTASTE FÜR NEUSTART</span>`;
       draw();
       return true;
     }
     return false;
   }
 
+  // ── Draw ─────────────────────────────────────────────────────────────────────
   function drawPad(pad, color, glow) {
     ctx.save();
-    ctx.shadowColor = glow; ctx.shadowBlur = 18;
+    ctx.shadowColor = glow;
+    ctx.shadowBlur  = 18;
     const grad = ctx.createLinearGradient(pad.x, 0, pad.x + pad.w, 0);
-    grad.addColorStop(0, color); grad.addColorStop(1, glow);
+    grad.addColorStop(0, color);
+    grad.addColorStop(1, glow);
     ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.roundRect(pad.x, pad.y, pad.w, pad.h, 4); ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(pad.x, pad.y, pad.w, pad.h, 4);
+    ctx.fill();
     ctx.restore();
   }
 
+  // Ball trail
+  let trail = [];
   function drawBall() {
+    trail.push({ x: ball.x, y: ball.y });
+    if (trail.length > 8) trail.shift();
+
+    trail.forEach((t, i) => {
+      const alpha = (i / trail.length) * 0.35;
+      const r     = ball.r * (i / trail.length) * 0.7;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = '#8cf';
+      ctx.shadowBlur  = 10;
+      ctx.beginPath(); ctx.arc(t.x, t.y, r, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    });
+
     ctx.save();
-    ctx.shadowColor = '#fff'; ctx.shadowBlur = 24;
+    ctx.shadowColor = '#fff';
+    ctx.shadowBlur  = 28;
+    const spd  = Math.hypot(ball.vx, ball.vy);
+    const heat = Math.min((spd - BALL_START_SPEED) / (BALL_MAX_SPEED - BALL_START_SPEED), 1);
+    const r1   = 255;
+    const g1   = Math.round(255 * (1 - heat * 0.85));
+    const b1   = Math.round(255 * (1 - heat));
     const grad = ctx.createRadialGradient(ball.x-2, ball.y-2, 1, ball.x, ball.y, ball.r);
-    grad.addColorStop(0, '#fff'); grad.addColorStop(1, '#8cf');
+    grad.addColorStop(0, '#fff');
+    grad.addColorStop(1, `rgb(${r1},${g1},${b1})`);
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2); ctx.fill();
     ctx.restore();
@@ -232,24 +479,33 @@
   function drawNet() {
     ctx.save();
     ctx.setLineDash([8, 10]);
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(W/2, 0); ctx.lineTo(W/2, H); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Subtle speed-warning vignette
+  function drawVignette() {
+    const spd  = Math.hypot(ball.vx, ball.vy);
+    const heat = Math.min((spd - BALL_START_SPEED * 2) / (BALL_MAX_SPEED - BALL_START_SPEED * 2), 1);
+    if (heat <= 0) return;
+    const grad = ctx.createRadialGradient(W/2, H/2, H*0.35, W/2, H/2, W*0.75);
+    grad.addColorStop(0, 'transparent');
+    grad.addColorStop(1, `rgba(255,30,30,${heat * 0.22})`);
+    ctx.save();
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
     ctx.restore();
   }
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
     drawNet();
+    drawVignette();
     drawPad(p1, '#3a8fff', '#5bf');
     drawPad(p2, '#ff7033', '#f85');
     drawBall();
     drawParticles();
-  }
-
-  function showMessage(text) {
-    const el = document.getElementById('message');
-    el.textContent = text;
-    el.style.opacity = text ? '1' : '0';
   }
 
   function loop() {
@@ -259,7 +515,6 @@
   }
 
   draw();
-  showMessage('LEERTASTE ZUM STARTEN');
 </script>
 </body>
 </html>
