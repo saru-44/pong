@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pong</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0a0a0f;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      font-family: 'Courier New', monospace;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    h1 {
+      font-size: 2rem;
+      letter-spacing: 0.5rem;
+      color: #fff;
+      text-shadow: 0 0 12px rgba(255,255,255,0.6);
+      margin-bottom: 12px;
+    }
+
+    #scoreboard {
+      display: flex;
+      gap: 80px;
+      font-size: 3rem;
+      font-weight: bold;
+      margin-bottom: 16px;
+      text-shadow: 0 0 20px rgba(255,255,255,0.5);
+    }
+
+    #scoreboard span { min-width: 60px; text-align: center; }
+
+    canvas {
+      border: 2px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      box-shadow: 0 0 40px rgba(80, 180, 255, 0.15), inset 0 0 60px rgba(0,0,0,0.5);
+      background: #08080e;
+    }
+
+    #info {
+      margin-top: 14px;
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.35);
+      letter-spacing: 0.15rem;
+    }
+
+    #message {
+      position: absolute;
+      font-size: 1.4rem;
+      color: #fff;
+      text-shadow: 0 0 20px rgba(255,255,255,0.8);
+      letter-spacing: 0.2rem;
+      pointer-events: none;
+      transition: opacity 0.4s;
+    }
+  </style>
+</head>
+<body>
+
+<h1>PONG</h1>
+<div id="scoreboard">
+  <span id="s1">0</span>
+  <span style="color:rgba(255,255,255,0.2)">:</span>
+  <span id="s2">0</span>
+</div>
+
+<div id="message"></div>
+<canvas id="c"></canvas>
+<div id="info">W / S &nbsp;·&nbsp; PFEIL-HOCH / PFEIL-RUNTER &nbsp;·&nbsp; LEERTASTE zum Starten</div>
+
+<script>
+  const canvas = document.getElementById('c');
+  const ctx    = canvas.getContext('2d');
+  const W = 800, H = 500;
+  canvas.width  = W;
+  canvas.height = H;
+
+  const PAD_W = 12, PAD_H = 80, PAD_SPEED = 5.5;
+  const BALL_R = 8;
+  const WIN_SCORE = 7;
+
+  let scores = [0, 0];
+  let running = false;
+  let animId  = null;
+
+  const keys = {};
+  document.addEventListener('keydown', e => {
+    keys[e.key] = true;
+    if (e.key === ' ') {
+      e.preventDefault();
+      if (!running) startGame();
+    }
+  });
+  document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+  const p1   = { x: 24,          y: H/2 - PAD_H/2, w: PAD_W, h: PAD_H };
+  const p2   = { x: W-24-PAD_W,  y: H/2 - PAD_H/2, w: PAD_W, h: PAD_H };
+  const ball = { x: W/2, y: H/2, r: BALL_R, vx: 0, vy: 0 };
+
+  function resetBall(dir = 1) {
+    ball.x = W/2; ball.y = H/2;
+    const angle = (Math.random() * 0.6 - 0.3);
+    const speed = 5.5;
+    ball.vx = dir * speed * Math.cos(angle);
+    ball.vy = speed * Math.sin(angle);
+  }
+
+  function startGame() {
+    scores = [0, 0];
+    document.getElementById('s1').textContent = '0';
+    document.getElementById('s2').textContent = '0';
+    p1.y = p2.y = H/2 - PAD_H/2;
+    resetBall(Math.random() < 0.5 ? 1 : -1);
+    running = true;
+    showMessage('');
+    if (animId) cancelAnimationFrame(animId);
+    loop();
+  }
+
+  let particles = [];
+  function spawnParticles(x, y, color) {
+    for (let i = 0; i < 14; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() * 3 + 1;
+      particles.push({ x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed,
+                        life: 1, r: Math.random()*3+1, color });
+    }
+  }
+  function updateParticles() {
+    particles = particles.filter(p => p.life > 0);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.life -= 0.04; p.vx *= 0.95; p.vy *= 0.95;
+    });
+  }
+  function drawParticles() {
+    particles.forEach(p => {
+      ctx.save();
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function collidePad(pad) {
+    if (ball.x - ball.r < pad.x + pad.w &&
+        ball.x + ball.r > pad.x &&
+        ball.y - ball.r < pad.y + pad.h &&
+        ball.y + ball.r > pad.y) {
+      const center   = pad.y + pad.h / 2;
+      const rel      = (ball.y - center) / (pad.h / 2);
+      const maxAngle = Math.PI / 3.5;
+      const angle    = rel * maxAngle;
+      const speed    = Math.min(Math.hypot(ball.vx, ball.vy) + 0.25, 14);
+      const dir      = ball.vx < 0 ? 1 : -1;
+      ball.vx = dir * speed * Math.cos(angle);
+      ball.vy = speed * Math.sin(angle);
+      ball.x  = pad === p1 ? pad.x + pad.w + ball.r : pad.x - ball.r;
+      spawnParticles(ball.x, ball.y, dir === 1 ? '#5bf' : '#f85');
+    }
+  }
+
+  function update() {
+    if (keys['w'] || keys['W']) p1.y -= PAD_SPEED;
+    if (keys['s'] || keys['S']) p1.y += PAD_SPEED;
+    p1.y = Math.max(0, Math.min(H - PAD_H, p1.y));
+
+    if (keys['ArrowUp'])   p2.y -= PAD_SPEED;
+    if (keys['ArrowDown']) p2.y += PAD_SPEED;
+    p2.y = Math.max(0, Math.min(H - PAD_H, p2.y));
+
+    ball.x += ball.vx; ball.y += ball.vy;
+
+    if (ball.y - ball.r <= 0)  { ball.y = ball.r;     ball.vy *= -1; spawnParticles(ball.x, ball.y, '#aff'); }
+    if (ball.y + ball.r >= H)  { ball.y = H - ball.r; ball.vy *= -1; spawnParticles(ball.x, ball.y, '#aff'); }
+
+    collidePad(p1); collidePad(p2);
+
+    if (ball.x + ball.r < 0) {
+      scores[1]++;
+      document.getElementById('s2').textContent = scores[1];
+      checkWin(1) || (resetBall(1), animId = requestAnimationFrame(loop));
+      return;
+    }
+    if (ball.x - ball.r > W) {
+      scores[0]++;
+      document.getElementById('s1').textContent = scores[0];
+      checkWin(0) || (resetBall(-1), animId = requestAnimationFrame(loop));
+      return;
+    }
+  }
+
+  function checkWin(player) {
+    if (scores[player] >= WIN_SCORE) {
+      running = false;
+      showMessage(`SPIELER ${player + 1} GEWINNT!  ·  LEERTASTE`);
+      draw();
+      return true;
+    }
+    return false;
+  }
+
+  function drawPad(pad, color, glow) {
+    ctx.save();
+    ctx.shadowColor = glow; ctx.shadowBlur = 18;
+    const grad = ctx.createLinearGradient(pad.x, 0, pad.x + pad.w, 0);
+    grad.addColorStop(0, color); grad.addColorStop(1, glow);
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.roundRect(pad.x, pad.y, pad.w, pad.h, 4); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBall() {
+    ctx.save();
+    ctx.shadowColor = '#fff'; ctx.shadowBlur = 24;
+    const grad = ctx.createRadialGradient(ball.x-2, ball.y-2, 1, ball.x, ball.y, ball.r);
+    grad.addColorStop(0, '#fff'); grad.addColorStop(1, '#8cf');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawNet() {
+    ctx.save();
+    ctx.setLineDash([8, 10]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(W/2, 0); ctx.lineTo(W/2, H); ctx.stroke();
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawNet();
+    drawPad(p1, '#3a8fff', '#5bf');
+    drawPad(p2, '#ff7033', '#f85');
+    drawBall();
+    drawParticles();
+  }
+
+  function showMessage(text) {
+    const el = document.getElementById('message');
+    el.textContent = text;
+    el.style.opacity = text ? '1' : '0';
+  }
+
+  function loop() {
+    if (!running) return;
+    update(); updateParticles(); draw();
+    animId = requestAnimationFrame(loop);
+  }
+
+  draw();
+  showMessage('LEERTASTE ZUM STARTEN');
+</script>
+</body>
+</html>
